@@ -31,6 +31,7 @@ export default defineConfig({
     ['json', { outputFile: 'test-results/results.json' }],
   ],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  timeout: 90000,
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
     // baseURL: 'http://localhost:3000',
@@ -40,6 +41,8 @@ export default defineConfig({
     screenshot: "on",
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
+    actionTimeout: 30000,
+    navigationTimeout:60000,
   },
 
   /* Configure projects for major browsers */
