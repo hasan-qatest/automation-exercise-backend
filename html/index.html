@@ -19,76 +19,107 @@
       <p class="header__subtitle">
         Runs the Playwright login suite against
         <span class="header__mono">automationexercise.com</span>
-        using the email you provide below.
+        using the email and password you provide below.
       </p>
     </header>
 
-    <!-- ============ Run Form Card ============ -->
-    <section class="card" aria-labelledby="form-heading">
-      <h2 id="form-heading" class="card__heading">Run a login test</h2>
+    <!-- ============ Two-panel layout ============ -->
+    <div class="layout">
 
-      <form id="run-form" class="form" novalidate>
-        <div class="field">
-          <label for="email" class="field__label">Email</label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            class="field__input"
-            placeholder="name@example.com"
-            autocomplete="email"
-            required
-          />
-          <p class="field__hint" id="email-hint">
-            Password is supplied automatically from the project's test data.
-          </p>
-        </div>
+      <!-- ---------- Left panel (~30%): form + result ---------- -->
+      <div class="panel panel--left">
 
-        <button type="submit" id="submit-btn" class="button button--primary">
-          <span class="button__label">Submit</span>
-        </button>
-      </form>
+        <!-- ============ Run Form Card ============ -->
+        <section class="card" aria-labelledby="form-heading">
+          <h2 id="form-heading" class="card__heading">Run a login test</h2>
 
-      <!-- Run status strip: hidden until a run starts -->
-      <div id="run-status" class="run-status run-status--hidden" role="status" aria-live="polite">
-        <div class="run-status__bar">
-          <div id="run-status-fill" class="run-status__fill"></div>
-        </div>
-        <p id="run-status-text" class="run-status__text">Preparing test run…</p>
+          <form id="run-form" class="form" novalidate>
+            <div class="field">
+              <label for="email" class="field__label">Email</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                class="field__input"
+                placeholder="name@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="password" class="field__label">Password</label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                class="field__input"
+                placeholder="Enter password"
+                autocomplete="current-password"
+                required
+              />
+              <p class="field__hint" id="password-hint">
+                Both email and password are sent directly to the test — nothing is read from the CSV file.
+              </p>
+            </div>
+
+            <button type="submit" id="submit-btn" class="button button--primary">
+              <span class="button__label">Submit</span>
+              <span class="button__spinner" aria-hidden="true"></span>
+            </button>
+          </form>
+
+          <!-- Run status strip: hidden until a run starts -->
+          <div id="run-status" class="run-status run-status--hidden" role="status" aria-live="polite">
+            <div class="run-status__bar">
+              <div id="run-status-fill" class="run-status__fill"></div>
+            </div>
+            <p id="run-status-text" class="run-status__text">Preparing test run…</p>
+          </div>
+        </section>
+
+        <!-- ============ Result Card ============ -->
+        <section id="result-card" class="card card--hidden" aria-labelledby="result-heading">
+          <h2 id="result-heading" class="card__heading">Result</h2>
+
+          <dl class="result-grid">
+            <div class="result-grid__row">
+              <dt>Status</dt>
+              <dd>
+                <span id="result-status-badge" class="badge">—</span>
+              </dd>
+            </div>
+            <div class="result-grid__row">
+              <dt>Execution time</dt>
+              <dd id="result-duration">—</dd>
+            </div>
+            <div class="result-grid__row result-grid__row--error" id="result-error-row">
+              <dt>Error message</dt>
+              <dd id="result-error" class="result-grid__error">—</dd>
+            </div>
+          </dl>
+        </section>
+
       </div>
-    </section>
 
-    <!-- ============ Result Card ============ -->
-    <section id="result-card" class="card card--hidden" aria-labelledby="result-heading">
-      <h2 id="result-heading" class="card__heading">Result</h2>
+      <!-- ---------- Right panel (~70%): video ---------- -->
+      <div class="panel panel--right">
+        <section id="video-card" class="card card--video card--hidden" aria-labelledby="video-heading">
+          <h2 id="video-heading" class="card__heading">Recorded run</h2>
+          <div class="video-wrap">
+            <video id="result-video" class="video-player" controls preload="metadata" playsinline>
+              Your browser does not support video playback.
+            </video>
+          </div>
+        </section>
 
-      <dl class="result-grid">
-        <div class="result-grid__row">
-          <dt>Status</dt>
-          <dd>
-            <span id="result-status-badge" class="badge">—</span>
-          </dd>
+        <!-- Placeholder shown in the right panel before any run has completed -->
+        <div id="video-placeholder" class="video-placeholder">
+          <p>The recorded test run will appear here after you submit the form.</p>
         </div>
-        <div class="result-grid__row">
-          <dt>Execution time</dt>
-          <dd id="result-duration">—</dd>
-        </div>
-        <div class="result-grid__row result-grid__row--error" id="result-error-row">
-          <dt>Error message</dt>
-          <dd id="result-error" class="result-grid__error">—</dd>
-        </div>
-      </dl>
-    </section>
-
-    <!-- ============ Video Card ============ -->
-    <section id="video-card" class="card card--hidden" aria-labelledby="video-heading">
-      <h2 id="video-heading" class="card__heading">Recorded run</h2>
-      <div class="video-wrap">
-        <video id="result-video" class="video-player" controls preload="metadata" playsinline>
-          Your browser does not support video playback.
-        </video>
       </div>
-    </section>
+
+    </div>
 
   </main>
 

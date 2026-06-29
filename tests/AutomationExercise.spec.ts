@@ -28,24 +28,28 @@ const records = parse(
 /**
  * UI INTEGRATION HOOK
  * -----------------------------------------------------------------------
- * The web UI (see /html and /server) passes the email entered by the user
- * through the environment variable UI_EMAIL when it launches this test.
+ * The web UI (see /html and /server) passes the email AND password
+ * entered by the user through the UI_EMAIL / UI_PASSWORD environment
+ * variables when it launches this test.
  *
- * - If UI_EMAIL is set, we run the login flow ONCE using that email and
- *   the password from the first row of the CSV (password still comes
- *   from test data, per requirement #3).
- * - If UI_EMAIL is NOT set, the test behaves exactly as before and runs
- *   the full data-driven loop over every row in TestData.csv.
+ * - If both UI_EMAIL and UI_PASSWORD are set, we run the login flow ONCE
+ *   using those values. The CSV password column is NOT used in this path
+ *   — the password dependency on TestData.csv has been removed for
+ *   UI-triggered runs, per requirement.
+ * - If they are NOT set (e.g. running `npm test` from the terminal), the
+ *   test behaves exactly as before and runs the full data-driven loop
+ *   over every row in TestData.csv (email + password both from CSV).
  *
  * No Page Object Model classes were changed to support this.
  */
 const uiEmail = process.env.UI_EMAIL?.trim();
+const uiPassword = process.env.UI_PASSWORD;
 
-const loginRecords: LoginCredentials[] = uiEmail
+const loginRecords: LoginCredentials[] = (uiEmail && uiPassword)
     ? [{
         email: uiEmail,
-        password: records[0]?.password ?? '',
-        description: `UI-submitted email (${uiEmail})`,
+        password: uiPassword,
+        description: `UI-submitted credentials (${uiEmail})`,
     }]
     : records;
 

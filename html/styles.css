@@ -52,7 +52,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- Page layout: centered single column ---------- */
+/* ---------- Page layout: centered, two-panel below the header ---------- */
 
 .page {
   min-height: 100vh;
@@ -67,7 +67,7 @@ body {
 
 .header {
   width: 100%;
-  max-width: 560px;
+  max-width: 1100px;
   text-align: center;
   margin-bottom: 8px;
 }
@@ -113,17 +113,75 @@ body {
   color: #3A4255;
 }
 
+/* ---------- Two-panel layout ----------
+   Left panel (~30%): form + result. Right panel (~70%): video.
+   A CSS grid keeps the ratio exact and lets both panels stretch to the
+   same height, instead of two independent flex columns drifting apart. */
+
+.layout {
+  width: 100%;
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: minmax(320px, 30%) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0; /* allow children (e.g. long error text) to shrink properly in a grid track */
+}
+
+.panel--right {
+  /* Right panel content (the video card) is centered within the panel,
+     per the "video centered within the panel" requirement. */
+  align-items: center;
+}
+
+/* Shown in the right panel before any test has been run yet, so the
+   panel never looks empty/broken on first load. */
+.video-placeholder {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 260px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+  color: var(--ink-muted);
+  font-size: 13.5px;
+  padding: 28px;
+}
+
+.video-placeholder--hidden {
+  display: none;
+}
+
 /* ---------- Card ---------- */
 
 .card {
   width: 100%;
-  max-width: 560px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: 28px;
   transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+/* The video card sits in the wider right panel; everything inside it
+   (heading + player) is centered, per the layout requirement. */
+.card--video {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.card--video .card__heading {
+  width: 100%;
 }
 
 .card--hidden {
@@ -391,6 +449,27 @@ body {
 }
 
 /* ---------- Responsive ---------- */
+
+/* Below ~900px there isn't enough room for a meaningful 30/70 split, so
+   the layout collapses to a single column: form/result first (the
+   primary action), video panel below it. */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .panel--right {
+    order: 2;
+  }
+
+  .panel--left {
+    order: 1;
+  }
+
+  .video-placeholder {
+    min-height: 200px;
+  }
+}
 
 @media (max-width: 480px) {
   .page {

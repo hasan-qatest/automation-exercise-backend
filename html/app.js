@@ -4,12 +4,12 @@
  * Frontend logic for the Playwright login test runner UI.
  *
  * Flow:
- *   1. User enters an email and clicks Submit.
- *   2. We POST { email } to /api/run-test on the Express backend.
- *   3. The backend runs the existing Playwright suite (passing the email
- *      through as UI_EMAIL) and waits for it to finish.
+ *   1. User enters an email AND password, then clicks Submit.
+ *   2. We POST { email, password } to /api/run-test on the Express backend.
+ *   3. The backend runs the existing Playwright suite (passing both values
+ *      through as UI_EMAIL / UI_PASSWORD) and waits for it to finish.
  *   4. We render the returned status / duration / error, and if a video
- *      was recorded, load it into the <video> player below the result.
+ *      was recorded, load it into the <video> player in the right panel.
  *
  * This file only talks to our own backend — it has no knowledge of
  * Playwright, Page Objects, or the CSV file. That separation is what lets
@@ -23,6 +23,7 @@
   // ---- Element references -------------------------------------------------
   const form = document.getElementById('run-form');
   const emailInput = document.getElementById('email');
+  const passwordInput = document.getElementById('password');
   const submitBtn = document.getElementById('submit-btn');
 
   const runStatus = document.getElementById('run-status');
@@ -37,6 +38,7 @@
 
   const videoCard = document.getElementById('video-card');
   const resultVideo = document.getElementById('result-video');
+  const videoPlaceholder = document.getElementById('video-placeholder');
 
   // Friendly, rotating status messages while the suite is running so the
   // page doesn't feel frozen during what can be a multi-second test run.
@@ -62,6 +64,7 @@
   function setRunningUI(isRunning) {
     submitBtn.disabled = isRunning;
     emailInput.disabled = isRunning;
+    passwordInput.disabled = isRunning;
     submitBtn.classList.toggle('button--loading', isRunning);
 
     if (isRunning) {
@@ -101,8 +104,10 @@
     if (videoUrl) {
       resultVideo.src = videoUrl;
       videoCard.classList.remove('card--hidden');
+      videoPlaceholder.classList.add('video-placeholder--hidden');
     } else {
       videoCard.classList.add('card--hidden');
+      videoPlaceholder.classList.remove('video-placeholder--hidden');
     }
   }
 
@@ -115,16 +120,17 @@
     resultError.textContent = message;
     resultErrorRow.classList.add('result-grid__row--visible');
     videoCard.classList.add('card--hidden');
+    videoPlaceholder.classList.remove('video-placeholder--hidden');
   }
 
-  async function runTest(email) {
+  async function runTest(email, password) {
     setRunningUI(true);
 
     try {
       const response = await fetch('/api/run-test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, password }),
       });
 
       const data = await response.json();
@@ -146,6 +152,7 @@
     event.preventDefault();
 
     const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
     if (!isValidEmail(email)) {
       emailInput.classList.add('field__input--invalid');
@@ -153,11 +160,22 @@
       return;
     }
 
+    if (!password) {
+      passwordInput.classList.add('field__input--invalid');
+      passwordInput.focus();
+      return;
+    }
+
     emailInput.classList.remove('field__input--invalid');
-    runTest(email);
+    passwordInput.classList.remove('field__input--invalid');
+    runTest(email, password);
   });
 
   emailInput.addEventListener('input', () => {
     emailInput.classList.remove('field__input--invalid');
+  });
+
+  passwordInput.addEventListener('input', () => {
+    passwordInput.classList.remove('field__input--invalid');
   });
 })();

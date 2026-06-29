@@ -7,11 +7,13 @@
  * Responsibilities:
  *   1. Serve the static frontend (HTML/CSS/JS) from /html.
  *   2. POST /api/run-test
- *        - Accepts { email } from the UI.
+ *        - Accepts { email, password } from the UI.
  *        - Runs the existing Playwright test (tests/AutomationExercise.spec.ts)
- *          via the Playwright CLI, passing the email through the
- *          UI_EMAIL environment variable (see tests/AutomationExercise.spec.ts
- *          for how it's consumed). Password still comes from testData/TestData.csv.
+ *          via the Playwright CLI, passing both values through the
+ *          UI_EMAIL / UI_PASSWORD environment variables (see
+ *          tests/AutomationExercise.spec.ts for how they're consumed).
+ *          The password no longer comes from testData/TestData.csv for
+ *          UI-triggered runs — it is supplied entirely by the user.
  *        - Reads the JSON reporter output (test-results/results.json) to
  *          determine pass/fail, duration, and any error message.
  *        - Locates the .webm video recording Playwright generated for the
@@ -51,6 +53,17 @@ app.use(express.static(path.join(PROJECT_ROOT, 'html')));
  */
 function isPlausibleEmail(value) {
   return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+/**
+ * Password just needs to be a non-empty string — we don't enforce a
+ * format/strength policy here, since any value the user submits is
+ * exactly what should be tried against the login form. The site itself
+ * will reject incorrect passwords, which is a legitimate, expected test
+ * outcome (status: 'failed' with the site's own error message).
+ */
+function isPlausiblePassword(value) {
+  return typeof value === 'string' && value.length > 0;
 }
 
 /**
@@ -114,15 +127,17 @@ function findLatestVideo(dir) {
 }
 
 /**
- * Runs `npx playwright test` as a child process with UI_EMAIL set, and
- * resolves once the process exits (regardless of pass/fail — a failing
- * test is a normal, expected outcome we still need to report on).
+ * Runs `npx playwright test` as a child process with UI_EMAIL and
+ * UI_PASSWORD set, and resolves once the process exits (regardless of
+ * pass/fail — a failing test is a normal, expected outcome we still need
+ * to report on).
  */
-function runPlaywrightTest(email) {
+function runPlaywrightTest(email, password) {
   return new Promise((resolve) => {
     const env = {
       ...process.env,
       UI_EMAIL: email,
+      UI_PASSWORD: password,
       // Keep CI-style behavior off so local dev defaults (workers, retries) apply.
     };
 
@@ -154,7 +169,7 @@ function runPlaywrightTest(email) {
 
 /**
  * POST /api/run-test
- * Body: { email: string }
+ * Body: { email: string, password: string }
  * Response: {
  *   status: 'passed' | 'failed',
  *   durationMs: number,
@@ -163,7 +178,7 @@ function runPlaywrightTest(email) {
  * }
  */
 app.post('/api/run-test', async (req, res) => {
-  const { email } = req.body || {};
+  const { email, password } = req.body || {};
 
   if (!isPlausibleEmail(email)) {
     return res.status(400).json({
@@ -174,11 +189,20 @@ app.post('/api/run-test', async (req, res) => {
     });
   }
 
+  if (!isPlausiblePassword(password)) {
+    return res.status(400).json({
+      status: 'failed',
+      durationMs: 0,
+      errorMessage: 'Please enter a password before submitting.',
+      videoUrl: null,
+    });
+  }
+
   const startedAt = Date.now();
 
   try {
-    // 1. Run the existing Playwright suite with the UI-supplied email.
-    const { stderr } = await runPlaywrightTest(email.trim());
+    // 1. Run the existing Playwright suite with the UI-supplied email and password.
+    const { stderr } = await runPlaywrightTest(email.trim(), password);
 
     // 2. Read the JSON report Playwright just wrote out.
     let report = null;
